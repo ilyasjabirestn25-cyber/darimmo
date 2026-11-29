@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: dari-backend
+  namespace: darimmo
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: dari-backend
+
+  template:
+    metadata:
+      labels:
+        app: dari-backend
+
+    spec:
+      containers:
+        - name: backend
+          image: dari-react-backend:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 8000
+
+          volumeMounts:
+            - name: database-storage
+              mountPath: /var/www/html/database
+
+      volumes:
+        - name: database-storage
+          persistentVolumeClaim:
+            claimName: dari-database-pvc

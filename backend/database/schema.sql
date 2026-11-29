@@ -1,0 +1,104 @@
+-- Dari : schéma MySQL / MariaDB
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  phone VARCHAR(30) NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS auth_tokens (
+  token_hash CHAR(64) PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS properties (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  owner_id INT UNSIGNED NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  city VARCHAR(60) NOT NULL,
+  quartier VARCHAR(100) NOT NULL DEFAULT '',
+  type VARCHAR(30) NOT NULL,
+  statut ENUM('vente','location') NOT NULL,
+  price DECIMAL(12,2) NOT NULL,
+  rooms TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  baths TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  surface INT UNSIGNED NOT NULL DEFAULT 0,
+  description TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_search (statut, city, type, price),
+  FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS property_images (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  property_id INT UNSIGNED NOT NULL,
+  url VARCHAR(255) NOT NULL,
+  position TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id INT UNSIGNED NOT NULL,
+  property_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, property_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Avis : note 1..5 + commentaire optionnel, un seul avis par utilisateur et par bien
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  property_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  comment TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_review (property_id, user_id),
+  CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5),
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Créneaux de visite proposés par le propriétaire
+CREATE TABLE IF NOT EXISTS visit_slots (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  property_id INT UNSIGNED NOT NULL,
+  starts_at DATETIME NOT NULL,
+  ends_at DATETIME NOT NULL,
+  is_booked TINYINT(1) NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_slot (property_id, starts_at),
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Réservations de visite (un visiteur réserve un créneau)
+CREATE TABLE IF NOT EXISTS visits (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slot_id INT UNSIGNED NOT NULL,
+  property_id INT UNSIGNED NOT NULL,
+  visitor_id INT UNSIGNED NOT NULL,
+  phone VARCHAR(30) NULL,
+  message VARCHAR(500) NULL,
+  status ENUM('pending','confirmed','refused','cancelled') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (slot_id) REFERENCES visit_slots(id) ON DELETE CASCADE,
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+  FOREIGN KEY (visitor_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  property_id INT UNSIGNED NULL,
+  user_id INT UNSIGNED NULL,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NULL,
+  phone VARCHAR(30) NULL,
+  subject VARCHAR(100) NULL,
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

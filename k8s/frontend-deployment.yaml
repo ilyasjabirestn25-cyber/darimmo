@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: dari-frontend
+  namespace: darimmo
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: dari-frontend
+
+  template:
+    metadata:
+      labels:
+        app: dari-frontend
+
+    spec:
+      containers:
+        - name: frontend
+          image: dari-react-frontend:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 80
+
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+
+      volumes:
+        - name: nginx-config
+          configMap:
+            name: frontend-nginx-config
