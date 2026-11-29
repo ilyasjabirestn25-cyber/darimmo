@@ -1,0 +1,6 @@
+# Apache : envoyer tout ce qui n'est pas un fichier réel vers index.php
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
